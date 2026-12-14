@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "node tests/servidor.mjs",
-    "test": "node --test tests/calc.test.mjs",
+    "test": "node --test tests/calc.test.mjs tests/encaixe.test.mjs",
     "test:e2e": "node --test tests/e2e.test.mjs",
     "video-sintetico": "node tests/gerar-video.mjs"
   },

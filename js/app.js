@@ -1,5 +1,6 @@
 import { analisar } from './calc.js';
 import { Rastreador, carregarOpenCV } from './track.js';
+import { encaixarCirculo, rgbaParaCinza } from './encaixe.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -132,9 +133,33 @@ quadro.addEventListener('pointermove', (e) => {
   desenharMarcacao();
 });
 quadro.addEventListener('pointerup', () => {
+  if (!arrastando) return;
   arrastando = false;
-  $('analisar').disabled = !(estado.anilha && estado.anilha.r >= 5);
+  const ok = estado.anilha && estado.anilha.r >= 5;
+  if (ok) {
+    estado.anilha = encaixarNoQuadro(estado.anilha);
+    desenharMarcacao();
+  }
+  $('analisar').disabled = !ok;
 });
+
+// Recorta a região em volta do círculo e ajusta o círculo na borda da anilha.
+function encaixarNoQuadro(a) {
+  const m = Math.ceil(a.r * 1.4);
+  const x0 = Math.max(0, Math.floor(a.x - m));
+  const y0 = Math.max(0, Math.floor(a.y - m));
+  const w = Math.min(video.videoWidth, Math.ceil(a.x + m)) - x0;
+  const h = Math.min(video.videoHeight, Math.ceil(a.y + m)) - y0;
+  if (w < 8 || h < 8) return a;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, x0, y0, w, h, 0, 0, w, h);
+  const cinza = rgbaParaCinza(ctx.getImageData(0, 0, w, h).data, w, h);
+  const r = encaixarCirculo(cinza, w, h, { x: a.x - x0, y: a.y - y0, r: a.r });
+  return { x: r.x + x0, y: r.y + y0, r: r.r };
+}
 
 $('analisar').addEventListener('click', () => rodar());
 

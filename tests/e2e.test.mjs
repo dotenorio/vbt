@@ -11,7 +11,7 @@ import { velocidadeEsperada } from './trajetoria.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const FIXTURE = fileURLToPath(new URL('./fixtures/sintetico.webm', import.meta.url));
 
-test('vídeo sintético: 3 repetições, erro abaixo de 5%', { timeout: 120_000 }, async () => {
+test('vídeo sintético marcado torto: 3 repetições, erro abaixo de 3%', { timeout: 120_000 }, async () => {
   const srv = await iniciar(0);
   const navegador = await chromium.launch();
   try {
@@ -22,14 +22,15 @@ test('vídeo sintético: 3 repetições, erro abaixo de 5%', { timeout: 120_000 
     await pagina.setInputFiles('#arquivo', FIXTURE);
     await pagina.waitForSelector('#passo-marcar:not([hidden])');
 
-    // Clica no centro da anilha e arrasta até a borda.
+    // Marca a anilha de propósito um pouco fora (centro 3 px ao lado, raio 4 px menor):
+    // o círculo tem que se ajustar sozinho na borda.
     const caixa = await pagina.locator('#quadro').boundingBox();
     const escala = caixa.width / VIDEO.largura;
-    const cx = caixa.x + VIDEO.x * escala;
-    const cy = caixa.y + VIDEO.yTopo * escala;
+    const cx = caixa.x + (VIDEO.x + 3) * escala;
+    const cy = caixa.y + (VIDEO.yTopo - 2) * escala;
     await pagina.mouse.move(cx, cy);
     await pagina.mouse.down();
-    await pagina.mouse.move(cx + VIDEO.raio * escala, cy, { steps: 5 });
+    await pagina.mouse.move(cx + (VIDEO.raio - 4) * escala, cy, { steps: 5 });
     await pagina.mouse.up();
     await pagina.click('#analisar');
     await pagina.waitForSelector('body[data-pronto]', { timeout: 90_000 });
@@ -39,11 +40,11 @@ test('vídeo sintético: 3 repetições, erro abaixo de 5%', { timeout: 120_000 
     );
     const { amplitude, subida, reps } = VIDEO.serie;
     const v = velocidadeEsperada(amplitude, subida);
-    console.log('esperado', v.toFixed(3), 'm/s', amplitude * 100, 'cm; medido', linhas);
+    console.log('esperado', v.toFixed(3), 'm/s', amplitude * 100, 'cm; medido', JSON.stringify(linhas));
     assert.equal(linhas.length, reps);
     for (const l of linhas) {
-      assert.ok(Math.abs(l.v - v) / v < 0.05, `velocidade ${l.v} vs ${v}`);
-      assert.ok(Math.abs(l.a - amplitude * 100) / (amplitude * 100) < 0.05, `amplitude ${l.a}`);
+      assert.ok(Math.abs(l.v - v) / v < 0.03, `velocidade ${l.v} vs ${v}`);
+      assert.ok(Math.abs(l.a - amplitude * 100) / (amplitude * 100) < 0.03, `amplitude ${l.a}`);
     }
     assert.deepEqual(erros, []);
   } finally {
