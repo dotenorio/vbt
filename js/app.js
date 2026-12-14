@@ -204,14 +204,43 @@ async function rodar() {
       }
       video.requestVideoFrameCallback(aCadaQuadro);
     };
-    video.addEventListener('ended', () => setTimeout(terminar, 100), { once: true });
+    // Com a aba escondida ou a janela minimizada, o Chrome continua tocando o vídeo
+    // mas não entrega os quadros: pausa e retoma quando a aba voltar.
+    const aoMudarVisibilidade = () => {
+      if (acabou) return;
+      if (document.hidden) video.pause();
+      else video.play();
+    };
+    document.addEventListener('visibilitychange', aoMudarVisibilidade);
+    video.addEventListener(
+      'ended',
+      () => {
+        document.removeEventListener('visibilitychange', aoMudarVisibilidade);
+        setTimeout(terminar, 100);
+      },
+      { once: true },
+    );
     video.requestVideoFrameCallback(aCadaQuadro);
     video.playbackRate = 0.5; // mais devagar para não pular quadros
-    video.play();
+    if (!document.hidden) video.play();
   });
   rastreador.liberar();
 
+  const lidos = estado.pontos.filter((p) => p.t > inicio).length;
+  if (perdidoEm === null && lidos < 10) return mostrarErroLeitura();
   mostrarResultado(perdidoEm);
+}
+
+function mostrarErroLeitura() {
+  mostrar('passo-resultado');
+  $('resultado').hidden = true;
+  $('aviso').hidden = false;
+  $('aviso').textContent =
+    'Não consegui ler os quadros do vídeo. Deixe esta aba aberta, na frente, até a análise terminar.';
+  $('aviso-acoes').hidden = false;
+  $('remarcar').textContent = 'Tentar de novo';
+  $('remarcar').onclick = () => marcar(Number($('inicio').value));
+  $('ver-assim').hidden = true;
 }
 
 // 4. Resultado
@@ -224,6 +253,8 @@ function mostrarResultado(perdidoEm) {
   $('aviso').hidden = !aviso;
   $('aviso-acoes').hidden = !aviso;
   $('resultado').hidden = aviso;
+  $('remarcar').textContent = 'Marcar de novo aqui';
+  $('ver-assim').hidden = false;
   if (aviso) {
     $('aviso').textContent = `Perdi a anilha em ${numero(perdidoEm)} s.`;
     $('remarcar').onclick = () => marcar(perdidoEm);
