@@ -1,0 +1,17 @@
+{
+  "name": "vbt",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Velocidade e trajetória da barra a partir de um vídeo, no navegador.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node tests/servidor.mjs",
+    "test": "node --test tests/calc.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs",
+    "video-sintetico": "node tests/gerar-video.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

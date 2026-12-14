@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VBT · velocidade da barra</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>VBT</h1>
+    <p>Velocidade e trajetória da barra a partir de um vídeo.</p>
+  </header>
+
+  <main>
+    <section id="passo-video">
+      <label id="soltar" class="soltar">
+        <input id="arquivo" type="file" accept="video/*" hidden>
+        <strong>Arraste o vídeo aqui</strong>
+        <span>ou clique para escolher</span>
+      </label>
+      <p class="dica">Celular parado na altura do quadril, de lado, a 2 ou 3 m, com a anilha inteira no quadro.</p>
+      <p id="erro-video" class="erro" hidden></p>
+    </section>
+
+    <section id="passo-marcar" hidden>
+      <p>Clique no centro da anilha e arraste até a borda.</p>
+      <canvas id="quadro"></canvas>
+      <div class="controles">
+        <label>Início <input id="inicio" type="range" min="0" step="0.01" value="0"> <output id="inicio-txt">0,00 s</output></label>
+        <label>Diâmetro da anilha (cm) <input id="diametro" type="number" min="5" max="60" step="0.5" value="45"></label>
+        <button id="analisar" disabled>Analisar</button>
+      </div>
+    </section>
+
+    <section id="passo-analise" hidden>
+      <p>Analisando… <output id="progresso-txt">0%</output></p>
+      <progress id="progresso" max="1" value="0"></progress>
+    </section>
+
+    <section id="passo-resultado" hidden>
+      <p id="aviso" class="erro" hidden></p>
+      <div id="aviso-acoes" class="controles" hidden>
+        <button id="remarcar">Marcar de novo aqui</button>
+        <button id="ver-assim">Ver resultado assim</button>
+      </div>
+      <div id="resultado">
+        <div class="palco">
+          <video id="video-resultado" controls playsinline muted></video>
+          <canvas id="sobre"></canvas>
+        </div>
+        <table id="tabela">
+          <thead>
+            <tr><th>Rep</th><th>Velocidade média (m/s)</th><th>Amplitude (cm)</th><th>Tempo da subida (s)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="sem-reps" hidden>Nenhuma repetição encontrada.</p>
+      </div>
+      <button id="novo">Novo vídeo</button>
+    </section>
+  </main>
+
+  <video id="video" class="trabalho" muted playsinline></video>
+  <script type="module" src="js/app.js"></script>
+  <script src="vendor/opencv.js" async></script>
+</body>
+</html>

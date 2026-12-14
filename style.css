@@ -1,0 +1,42 @@
+[hidden] { display: none !important; }
+:root {
+  --fundo: #f6f6f4;
+  --texto: #1d1d1b;
+  --suave: #6b6b66;
+  --linha: #d9d9d4;
+  --destaque: #e0a100;
+  --erro: #b3261e;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+body { margin: 0 auto; max-width: 980px; padding: 24px; }
+header h1 { margin: 0; font-size: 1.6rem; }
+header p { margin: 4px 0 24px; color: var(--suave); }
+.soltar {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 56px 24px; border: 2px dashed var(--linha); border-radius: 12px;
+  background: #fff; cursor: pointer;
+}
+.soltar.arrastando { border-color: var(--destaque); }
+.soltar span, .dica { color: var(--suave); }
+.erro { color: var(--erro); }
+canvas#quadro { display: block; max-width: 100%; border-radius: 8px; cursor: crosshair; background: #000; }
+.controles { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 16px 0; }
+.controles label { display: flex; gap: 8px; align-items: center; }
+#inicio { width: 260px; }
+#diametro { width: 72px; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--texto);
+  background: var(--texto); color: #fff; cursor: pointer;
+}
+button:disabled { opacity: 0.4; cursor: default; }
+progress { width: 100%; }
+.palco { position: relative; display: inline-block; max-width: 100%; }
+.palco video { display: block; max-width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
+.palco canvas { position: absolute; inset: 0; pointer-events: none; }
+table { border-collapse: collapse; margin: 16px 0; min-width: 420px; background: #fff; }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--linha); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+/* Vídeo de trabalho: precisa estar "visível" para o navegador decodificar os quadros. */
+video.trabalho { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
