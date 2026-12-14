@@ -182,47 +182,84 @@ async function rodar() {
   let perdidoEm = null;
   await new Promise((fim) => {
     let acabou = false;
+    let terminou = false; // o vídeo chegou ao fim
+    let preenchendo = false;
+    let ultimoT = inicio;
+    let dt = null; // duração de um quadro, estimada pelo menor passo visto
+
     const terminar = () => {
       if (acabou) return;
       acabou = true;
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
       video.pause();
       fim();
     };
-    const aCadaQuadro = (_agora, meta) => {
+    const tocar = () => {
+      if (!acabou && !terminou && !document.hidden) video.play();
+    };
+    // Lê o quadro que está na tela como o do instante t. Devolve false se perdeu a anilha.
+    const processar = (t) => {
+      const r = rastreador.seguir(video);
+      if (r.perdido) {
+        perdidoEm = t;
+        terminar();
+        return false;
+      }
+      estado.pontos.push({ t, x: r.x, y: r.y });
+      ultimoT = t;
+      const frac = (t - inicio) / Math.max(1e-6, video.duration - inicio);
+      $('progresso').value = frac;
+      $('progresso-txt').textContent = `${Math.round(frac * 100)}%`;
+      return true;
+    };
+    // O Chrome pulou quadros (aba atrás de outra, janela minimizada ou máquina lenta):
+    // pausa, volta e lê os que faltaram um por um, até o quadro t.
+    const preencher = async (t) => {
+      preenchendo = true;
+      video.pause();
+      const n = Math.round((t - ultimoT) / dt);
+      const base = ultimoT;
+      for (let i = 1; i <= n && !acabou; i++) {
+        const ti = i === n ? t : base + i * dt;
+        await irPara(ti + dt / 3);
+        if (!processar(ti)) break;
+      }
+      preenchendo = false;
       if (acabou) return;
+      if (terminou) return terminar();
+      video.requestVideoFrameCallback(aCadaQuadro);
+      tocar();
+    };
+    const aCadaQuadro = (_agora, meta) => {
+      if (acabou || preenchendo) return;
       const t = meta.mediaTime;
-      if (t > inicio + 1e-6) {
-        const r = rastreador.seguir(video);
-        if (r.perdido) {
-          perdidoEm = t;
-          return terminar();
-        }
-        estado.pontos.push({ t, x: r.x, y: r.y });
-        const frac = (t - inicio) / Math.max(1e-6, video.duration - inicio);
-        $('progresso').value = frac;
-        $('progresso-txt').textContent = `${Math.round(frac * 100)}%`;
+      if (t > ultimoT + 1e-6) {
+        const passo = t - ultimoT;
+        if (dt !== null && passo > dt * 1.5) return preencher(t);
+        if (ultimoT > inicio && (dt === null || passo < dt)) dt = passo;
+        if (!processar(t)) return;
       }
       video.requestVideoFrameCallback(aCadaQuadro);
     };
-    // Com a aba escondida ou a janela minimizada, o Chrome continua tocando o vídeo
-    // mas não entrega os quadros: pausa e retoma quando a aba voltar.
+    // Com a aba escondida ou a janela minimizada, o Chrome pode continuar tocando o vídeo
+    // sem entregar os quadros: pausa e retoma quando a aba voltar.
     const aoMudarVisibilidade = () => {
-      if (acabou) return;
+      if (acabou || preenchendo) return;
       if (document.hidden) video.pause();
-      else video.play();
+      else tocar();
     };
     document.addEventListener('visibilitychange', aoMudarVisibilidade);
     video.addEventListener(
       'ended',
       () => {
-        document.removeEventListener('visibilitychange', aoMudarVisibilidade);
-        setTimeout(terminar, 100);
+        terminou = true;
+        setTimeout(() => !preenchendo && terminar(), 100);
       },
       { once: true },
     );
     video.requestVideoFrameCallback(aCadaQuadro);
     video.playbackRate = 0.5; // mais devagar para não pular quadros
-    if (!document.hidden) video.play();
+    tocar();
   });
   rastreador.liberar();
 

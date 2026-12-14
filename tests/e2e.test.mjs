@@ -13,8 +13,10 @@ const FIXTURE = fileURLToPath(new URL('./fixtures/sintetico.webm', import.meta.u
 
 test('vídeo sintético marcado torto: 3 repetições, erro abaixo de 3%', { timeout: 120_000 }, async () => {
   const srv = await iniciar(0);
-  const navegador = await chromium.launch();
+  let navegador;
   try {
+    // PW_CANAL=chrome usa o Chrome instalado no lugar do Chromium do Playwright.
+    navegador = await chromium.launch({ channel: process.env.PW_CANAL || undefined });
     const pagina = await navegador.newPage({ viewport: { width: 1100, height: 900 } });
     const erros = [];
     pagina.on('pageerror', (e) => erros.push(e.message));
@@ -48,7 +50,7 @@ test('vídeo sintético marcado torto: 3 repetições, erro abaixo de 3%', { tim
     }
     assert.deepEqual(erros, []);
   } finally {
-    await navegador.close();
+    await navegador?.close();
     srv.close();
   }
 });

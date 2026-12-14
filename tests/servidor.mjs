@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const TIPOS = {
@@ -12,8 +12,9 @@ const TIPOS = {
 
 export function iniciar(porta = 8080) {
   const srv = http.createServer(async (req, res) => {
-    const caminho = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    const arquivo = join(RAIZ, caminho.endsWith('/') ? `${caminho}index.html` : caminho);
+    let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (caminho.endsWith('/')) caminho += 'index.html';
+    const arquivo = join(RAIZ, normalize(caminho));
     if (!arquivo.startsWith(RAIZ)) return res.writeHead(403).end();
     try {
       const dados = await readFile(arquivo);
@@ -25,7 +26,7 @@ export function iniciar(porta = 8080) {
   return new Promise((ok) => srv.listen(porta, () => ok(srv)));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const porta = Number(process.env.PORT ?? 8080);
   await iniciar(porta);
   console.log(`http://localhost:${porta}`);
